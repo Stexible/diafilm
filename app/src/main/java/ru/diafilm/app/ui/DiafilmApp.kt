@@ -20,8 +20,10 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ru.diafilm.app.settings.AppSettings
 import ru.diafilm.app.settings.AppTheme
@@ -54,7 +56,16 @@ fun DiafilmApp() {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val stateHolder = rememberSaveableStateHolder()
-    val openSettings: () -> Unit = { scope.launch { drawerState.open() } }
+    val drawerFocusRequester = remember { FocusRequester() }
+    val openSettings: () -> Unit = {
+        scope.launch {
+            drawerState.open()
+            // Move the remote-control/keyboard focus into the menu instead of
+            // leaving it on the burger button that opened it.
+            delay(350)
+            if (drawerState.isOpen) runCatching { drawerFocusRequester.requestFocus() }
+        }
+    }
 
     fun openSection(target: String) {
         if (screen != target) sectionOrigin = screen
@@ -89,7 +100,8 @@ fun DiafilmApp() {
                         onOpenCategories = { openSection("categories") },
                         onOpenFavorites = { openSection("favorites") },
                         onOpenCache = { openSection("cache") },
-                        onOpenAbout = { openSection("about") }
+                        onOpenAbout = { openSection("about") },
+                        firstItemFocusRequester = drawerFocusRequester
                     )
                 }
             ) {

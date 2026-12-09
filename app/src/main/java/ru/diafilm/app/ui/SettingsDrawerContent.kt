@@ -19,6 +19,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import ru.diafilm.app.settings.AppLanguage
@@ -34,7 +37,8 @@ fun SettingsDrawerContent(
     onOpenCategories: () -> Unit,
     onOpenFavorites: () -> Unit,
     onOpenCache: () -> Unit,
-    onOpenAbout: () -> Unit
+    onOpenAbout: () -> Unit,
+    firstItemFocusRequester: FocusRequester? = null
 ) {
     val s = LocalStrings.current
     // The drawer is deliberately more opaque than normal glass surfaces so
@@ -63,7 +67,7 @@ fun SettingsDrawerContent(
             Spacer(Modifier.height(12.dp))
 
             Section(s.navigationSection) {
-                NavRow(s.refreshCatalog, onRefreshCatalog)
+                NavRow(s.refreshCatalog, onRefreshCatalog, firstItemFocusRequester)
                 NavRow(s.categories, onOpenCategories)
                 NavRow(s.favorites, onOpenFavorites)
                 NavRow(s.cache, onOpenCache)
@@ -244,12 +248,19 @@ private fun SwitchRow(
 }
 
 @Composable
-private fun NavRow(label: String, onClick: () -> Unit) {
+private fun NavRow(
+    label: String,
+    onClick: () -> Unit,
+    focusRequester: FocusRequester? = null
+) {
+    val targetModifier = Modifier
+        .fillMaxWidth()
+        .then(if (focusRequester == null) Modifier else Modifier.focusRequester(focusRequester))
+        .then(if (focusRequester == null) Modifier else Modifier.focusProperties { canFocus = true })
+        .clickable(onClick = onClick)
+        .padding(vertical = 8.dp)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+        modifier = targetModifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(

@@ -71,8 +71,8 @@ fun ViewerFrame(
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
-                    Key.DirectionLeft -> { onPrevious(); true }
-                    Key.DirectionRight, Key.Spacebar -> { onNext(); true }
+                    Key.DirectionLeft, Key.DirectionUp -> { onPrevious(); true }
+                    Key.DirectionRight, Key.DirectionDown, Key.Spacebar -> { onNext(); true }
                     Key.Escape -> { onToggleControls(); true }
                     else -> false
                 }

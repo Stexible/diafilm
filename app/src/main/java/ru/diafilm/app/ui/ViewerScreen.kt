@@ -528,8 +528,13 @@ private fun ViewerTopBar(
                 fontSize = 16.sp
             )
         }
-        TextButton(onClick = onHide) {
-            Text(strings.hideControls, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+        IconButton(onClick = onHide) {
+            Icon(
+                painter = painterResource(R.drawable.ic_triangle_up),
+                contentDescription = strings.hideControls,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
