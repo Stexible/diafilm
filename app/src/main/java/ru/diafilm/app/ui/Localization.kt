@@ -56,6 +56,7 @@ data class Strings(
     val defaultModeSection: String,
     val displaySection: String,
     val progressBar: String,
+    val hideUiByDefault: String,
     val autoAdvance: String,
     val frameDuration: String,
     val frameDurationSeconds: (Int) -> String,
@@ -150,10 +151,11 @@ fun strings(language: AppLanguage): Strings = when (language) {
         defaultModeSection = "Режим показа по умолчанию",
         displaySection = "Отображение",
         progressBar = "Полоса прогресса",
+        hideUiByDefault = "Скрывать UI при запуске диафильма",
         autoAdvance = "Автопереключение кадров",
         frameDuration = "Длительность кадра",
         frameDurationSeconds = { sec -> "$sec сек" },
-        longPressHint = "Долгий тап (2 сек) по экрану скрывает/показывает интерфейс.",
+        longPressHint = "Долгий тап (2 сек) по экрану скрывает/показывает интерфейс. Пульт: ↑/↓ — кадры, ←/→ — элементы интерфейса.",
         languageSection = "Язык интерфейса",
         languageRussian = "Русский",
         languageEnglish = "English",
@@ -186,7 +188,7 @@ fun strings(language: AppLanguage): Strings = when (language) {
         aboutSite = "Сайт коллекции: https://diafilmy.su",
         aboutCompatibility = "Совместимость: Android 5.0 (API 21) и новее.",
         aboutCredits = "Разработано вайбкодингом. Авторы: Stexible & OpenCode (Big Pickle).",
-        aboutVersion = "Версия 0.4.2",
+        aboutVersion = "Версия 0.5.0",
         openLink = "Открыть сайт"
     )
 
@@ -243,10 +245,11 @@ fun strings(language: AppLanguage): Strings = when (language) {
         defaultModeSection = "Default display mode",
         displaySection = "Display",
         progressBar = "Progress bar",
+        hideUiByDefault = "Hide UI when a film opens",
         autoAdvance = "Auto-advance frames",
         frameDuration = "Frame duration",
         frameDurationSeconds = { sec -> "$sec sec" },
-        longPressHint = "Long press (2 sec) on the screen hides/shows the interface.",
+        longPressHint = "Long press (2 sec) on the screen hides/shows the interface. Remote: ↑/↓ — frames, ←/→ — interface items.",
         languageSection = "Interface language",
         languageRussian = "Русский",
         languageEnglish = "English",
@@ -279,7 +282,7 @@ fun strings(language: AppLanguage): Strings = when (language) {
         aboutSite = "Collection website: https://diafilmy.su",
         aboutCompatibility = "Requires Android 5.0 (API 21) or newer.",
         aboutCredits = "Vibe-coded by Stexible & OpenCode (Big Pickle).",
-        aboutVersion = "Version 0.4.2",
+        aboutVersion = "Version 0.5.0",
         openLink = "Open website"
     )
 }

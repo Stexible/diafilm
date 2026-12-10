@@ -8,6 +8,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,12 +37,21 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -78,6 +87,7 @@ fun ViewerScreen(
     detailUrl: String,
     title: String,
     settings: AppSettings,
+    drawerOpen: Boolean,
     onToggleProgressBar: () -> Unit,
     onToggleAutoAdvance: () -> Unit,
     onBack: () -> Unit,
@@ -153,6 +163,7 @@ fun ViewerScreen(
             current != null -> ViewerContent(
                 details = current,
                 settings = settings,
+                drawerOpen = drawerOpen,
                 showProgress = settings.showProgressBar,
                 downloadedFrames = downloadedFrames,
                 onRequestRemaining = { sessionState.value?.requestRemaining() },
@@ -188,6 +199,7 @@ fun ViewerScreen(
 private fun ViewerContent(
     details: FilmDetails,
     settings: AppSettings,
+    drawerOpen: Boolean,
     showProgress: Boolean,
     downloadedFrames: Set<Int>,
     onRequestRemaining: () -> Unit,
@@ -214,12 +226,78 @@ private fun ViewerContent(
     var index by remember(detailUrl) {
         mutableIntStateOf(progressStore.lastFrame(detailUrl).coerceIn(0, frames.lastIndex))
     }
-    var controlsVisible by remember { mutableStateOf(true) }
+    var controlsVisible by remember { mutableStateOf(!settings.hideUiByDefault) }
     var displayMode by remember(detailUrl) {
         mutableStateOf(progressStore.displayMode(detailUrl, settings.defaultDisplayMode))
     }
     var soundEnabled by remember { mutableStateOf(details.film.hasAudio) }
     var isFavorite by remember(detailUrl) { mutableStateOf(favorites.contains(detailUrl)) }
+
+    val rootFocusRequester = remember { FocusRequester() }
+    val controlFocusRequesters = remember { List(CONTROL_COUNT) { FocusRequester() } }
+    var focusedControl by remember {
+        mutableIntStateOf(if (settings.hideUiByDefault) -1 else CONTROL_HIDE)
+    }
+
+    // Keep the viewer root focused while the UI is hidden so D-pad keys are
+    // always delivered to the central key handler. This also guarantees that
+    // the first remote key press is not swallowed on app entry.
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { rootFocusRequester.requestFocus() }
+    }
+    LaunchedEffect(controlsVisible) {
+        if (!controlsVisible) {
+            focusedControl = -1
+            withFrameNanos { }
+            runCatching { rootFocusRequester.requestFocus() }
+        }
+    }
+    // Request focus only after the top bar has been composed/laid out.
+    LaunchedEffect(controlsVisible, focusedControl) {
+        if (controlsVisible && focusedControl in 0 until CONTROL_COUNT) {
+            withFrameNanos { }
+            runCatching { controlFocusRequesters[focusedControl].requestFocus() }
+        }
+    }
+    // The drawer takes focus while it is open. Restore viewer focus when it
+    // closes, otherwise the D-pad would stop working after using the menu.
+    LaunchedEffect(drawerOpen) {
+        if (!drawerOpen) {
+            delay(150)
+            withFrameNanos { }
+            if (controlsVisible) {
+                if (focusedControl !in 0 until CONTROL_COUNT) focusedControl = CONTROL_HIDE
+                runCatching { controlFocusRequesters[focusedControl].requestFocus() }
+            } else {
+                runCatching { rootFocusRequester.requestFocus() }
+            }
+        }
+    }
+
+    fun showControlsAt(control: Int) {
+        controlsVisible = true
+        focusedControl = control
+    }
+
+    fun moveControlFocus(delta: Int) {
+        if (!controlsVisible || focusedControl !in 0 until CONTROL_COUNT) {
+            // Left/right reveals a hidden bar and enters it at the rightmost
+            // (hide UI) item.
+            showControlsAt(CONTROL_HIDE)
+            return
+        }
+        val next = focusedControl + delta
+        when {
+            next < 0 -> onOpenSettings()
+            next >= CONTROL_COUNT -> {
+                // Right on the hide-UI item acts like OK: hide the interface.
+                controlsVisible = false
+                focusedControl = -1
+            }
+            else -> focusedControl = next
+        }
+    }
 
     LaunchedEffect(index) { progressStore.saveLastFrame(detailUrl, index) }
     LaunchedEffect(displayMode) { progressStore.saveDisplayMode(detailUrl, displayMode) }
@@ -313,6 +391,49 @@ private fun ViewerContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .focusRequester(rootFocusRequester)
+            // Central D-pad/keyboard handling. Up/down always change frames;
+            // left/right reveal and walk the top bar, with wrap-around actions
+            // on the leftmost (back) and rightmost (hide UI) items.
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (event.key) {
+                    Key.DirectionUp -> {
+                        goPrevious()
+                        true
+                    }
+
+                    Key.DirectionDown -> {
+                        goNext()
+                        true
+                    }
+
+                    Key.DirectionLeft -> {
+                        moveControlFocus(-1)
+                        true
+                    }
+
+                    Key.DirectionRight -> {
+                        moveControlFocus(1)
+                        true
+                    }
+
+                    Key.Spacebar -> {
+                        goNext()
+                        true
+                    }
+
+                    Key.Escape -> {
+                        val nextVisible = !controlsVisible
+                        controlsVisible = nextVisible
+                        focusedControl = if (nextVisible) CONTROL_HIDE else -1
+                        true
+                    }
+
+                    else -> false
+                }
+            }
+            .focusable()
             // Long press anywhere (2 s) toggles the UI. A dedicated timer runs
             // alongside pointer handling, so a motionless finger is detected
             // without waiting for another pointer event.
@@ -330,7 +451,9 @@ private fun ViewerContent(
                             delay(LONG_PRESS_MS)
                             if (!moved) {
                                 longPressed = true
-                                controlsVisible = !controlsVisible
+                                val nextVisible = !controlsVisible
+                                controlsVisible = nextVisible
+                                focusedControl = if (nextVisible) CONTROL_HIDE else -1
                             }
                         }
                         try {
@@ -372,8 +495,7 @@ private fun ViewerContent(
                 invertSwipe = settings.invertSwipe,
                 onPrevious = goPrevious,
                 onNext = goNext,
-                onToggleControls = { controlsVisible = !controlsVisible },
-                onShowControls = { controlsVisible = true }
+                onShowControls = { showControlsAt(CONTROL_HIDE) }
             )
         }
 
@@ -400,27 +522,35 @@ private fun ViewerContent(
                 showProgress = showProgress,
                 isFavorite = isFavorite,
                 autoAdvance = settings.autoAdvance,
+                focusRequesters = controlFocusRequesters,
+                onControlFocused = { focusedControl = it },
                 onToggleFavorite = {
                     isFavorite = favorites.toggle(details.film)
                 },
                 onBack = onBack,
-                onHide = { controlsVisible = false },
+                onHide = {
+                    controlsVisible = false
+                    focusedControl = -1
+                },
                 onCycleDisplayMode = { displayMode = displayMode.next() },
                 onToggleAutoAdvance = onToggleAutoAdvance,
                 onToggleProgressBar = onToggleProgressBar,
                 onOpenSettings = onOpenSettings
-            )
-            ViewerBottomControls(
-                hasPrevious = index > 0,
-                hasNext = index < frames.lastIndex,
-                onPrevious = goPrevious,
-                onNext = goNext
             )
         }
     }
 }
 
 private const val LONG_PRESS_MS = 2000L
+
+private const val CONTROL_BACK = 0
+private const val CONTROL_MENU = 1
+private const val CONTROL_FAVORITE = 2
+private const val CONTROL_AUTO_ADVANCE = 3
+private const val CONTROL_DISPLAY_MODE = 4
+private const val CONTROL_PROGRESS = 5
+private const val CONTROL_HIDE = 6
+private const val CONTROL_COUNT = 7
 
 private val ProgressViewed = Color(0xFFFF9F43)
 private val ProgressDownloaded = Color(0xFFBDBDBD)
@@ -451,6 +581,16 @@ private fun FrameProgressBar(
     }
 }
 
+private fun Modifier.viewerControlFocus(
+    requester: FocusRequester,
+    controlIndex: Int,
+    onControlFocused: (Int) -> Unit
+): Modifier = this
+    .focusRequester(requester)
+    .onFocusChanged { state ->
+        if (state.isFocused) onControlFocused(controlIndex)
+    }
+
 @Composable
 private fun ViewerTopBar(
     title: String,
@@ -460,6 +600,8 @@ private fun ViewerTopBar(
     showProgress: Boolean,
     isFavorite: Boolean,
     autoAdvance: Boolean,
+    focusRequesters: List<FocusRequester>,
+    onControlFocused: (Int) -> Unit,
     onToggleFavorite: () -> Unit,
     onBack: () -> Unit,
     onHide: () -> Unit,
@@ -469,6 +611,12 @@ private fun ViewerTopBar(
     onOpenSettings: () -> Unit
 ) {
     val strings = LocalStrings.current
+    // Whenever the bar appears, enter it at the rightmost item (hide UI).
+    LaunchedEffect(Unit) {
+        delay(250)
+        withFrameNanos { }
+        runCatching { focusRequesters[CONTROL_HIDE].requestFocus() }
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -478,15 +626,36 @@ private fun ViewerTopBar(
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TextButton(onClick = onBack) { Text("←", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp) }
-        IconButton(onClick = onOpenSettings) {
+        TextButton(
+            onClick = onBack,
+            modifier = Modifier.viewerControlFocus(
+                focusRequesters[CONTROL_BACK],
+                CONTROL_BACK,
+                onControlFocused
+            )
+        ) { Text("←", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp) }
+        IconButton(
+            onClick = onOpenSettings,
+            modifier = Modifier.viewerControlFocus(
+                focusRequesters[CONTROL_MENU],
+                CONTROL_MENU,
+                onControlFocused
+            )
+        ) {
             Icon(
                 painter = painterResource(R.drawable.ic_menu),
                 contentDescription = strings.settings,
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
-        TextButton(onClick = onToggleFavorite) {
+        TextButton(
+            onClick = onToggleFavorite,
+            modifier = Modifier.viewerControlFocus(
+                focusRequesters[CONTROL_FAVORITE],
+                CONTROL_FAVORITE,
+                onControlFocused
+            )
+        ) {
             Text(
                 text = if (isFavorite) "★" else "☆",
                 color = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -507,56 +676,62 @@ private fun ViewerTopBar(
                 style = MaterialTheme.typography.labelSmall
             )
         }
-        TextButton(onClick = onToggleAutoAdvance) {
+        TextButton(
+            onClick = onToggleAutoAdvance,
+            modifier = Modifier.viewerControlFocus(
+                focusRequesters[CONTROL_AUTO_ADVANCE],
+                CONTROL_AUTO_ADVANCE,
+                onControlFocused
+            )
+        ) {
             Text(
                 text = if (autoAdvance) "↓" else "↕",
                 color = if (autoAdvance) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 fontSize = 18.sp
             )
         }
-        TextButton(onClick = onCycleDisplayMode) {
+        TextButton(
+            onClick = onCycleDisplayMode,
+            modifier = Modifier.viewerControlFocus(
+                focusRequesters[CONTROL_DISPLAY_MODE],
+                CONTROL_DISPLAY_MODE,
+                onControlFocused
+            )
+        ) {
             Text(
                 text = displayMode.label(strings),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 12.sp
             )
         }
-        TextButton(onClick = onToggleProgressBar) {
+        TextButton(
+            onClick = onToggleProgressBar,
+            modifier = Modifier.viewerControlFocus(
+                focusRequesters[CONTROL_PROGRESS],
+                CONTROL_PROGRESS,
+                onControlFocused
+            )
+        ) {
             Text(
                 text = if (showProgress) "▓" else "░",
                 color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 16.sp
             )
         }
-        IconButton(onClick = onHide) {
+        IconButton(
+            onClick = onHide,
+            modifier = Modifier.viewerControlFocus(
+                focusRequesters[CONTROL_HIDE],
+                CONTROL_HIDE,
+                onControlFocused
+            )
+        ) {
             Icon(
                 painter = painterResource(R.drawable.ic_triangle_up),
                 contentDescription = strings.hideControls,
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(18.dp)
             )
-        }
-    }
-}
-
-@Composable
-private fun ViewerBottomControls(
-    hasPrevious: Boolean,
-    hasNext: Boolean,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit
-) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        Row(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            TextButton(onClick = onPrevious, enabled = hasPrevious) {
-                Text("◀", color = MaterialTheme.colorScheme.onSurface, fontSize = 28.sp)
-            }
-            TextButton(onClick = onNext, enabled = hasNext) {
-                Text("▶", color = MaterialTheme.colorScheme.onSurface, fontSize = 28.sp)
-            }
         }
     }
 }

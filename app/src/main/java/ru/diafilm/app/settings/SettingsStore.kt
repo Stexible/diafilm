@@ -16,6 +16,7 @@ class SettingsStore(context: Context) {
         theme = readEnum(KEY_THEME, AppTheme.DIAFILM),
         defaultDisplayMode = readEnum(KEY_DISPLAY_MODE, DisplayMode.FIT_4_3),
         showProgressBar = prefs.getBoolean(KEY_SHOW_PROGRESS, true),
+        hideUiByDefault = prefs.getBoolean(KEY_HIDE_UI_BY_DEFAULT, false),
         language = readEnum(KEY_LANGUAGE, AppLanguage.RU),
         cacheOnOpen = prefs.getBoolean(KEY_CACHE_ON_OPEN, true),
         cacheAudio = prefs.getBoolean(KEY_CACHE_AUDIO, true),
@@ -29,6 +30,7 @@ class SettingsStore(context: Context) {
             .putString(KEY_THEME, settings.theme.name)
             .putString(KEY_DISPLAY_MODE, settings.defaultDisplayMode.name)
             .putBoolean(KEY_SHOW_PROGRESS, settings.showProgressBar)
+            .putBoolean(KEY_HIDE_UI_BY_DEFAULT, settings.hideUiByDefault)
             .putString(KEY_LANGUAGE, settings.language.name)
             .putBoolean(KEY_CACHE_ON_OPEN, settings.cacheOnOpen)
             .putBoolean(KEY_CACHE_AUDIO, settings.cacheAudio)
@@ -48,6 +50,7 @@ class SettingsStore(context: Context) {
         const val KEY_THEME = "theme"
         const val KEY_DISPLAY_MODE = "display_mode"
         const val KEY_SHOW_PROGRESS = "show_progress"
+        const val KEY_HIDE_UI_BY_DEFAULT = "hide_ui_by_default"
         const val KEY_LANGUAGE = "language"
         const val KEY_CACHE_ON_OPEN = "cache_on_open"
         const val KEY_CACHE_AUDIO = "cache_audio"

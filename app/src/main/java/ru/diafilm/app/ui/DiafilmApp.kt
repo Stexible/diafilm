@@ -168,6 +168,7 @@ fun DiafilmApp() {
                                     detailUrl = filmUrl!!,
                                     title = filmTitle,
                                     settings = settings,
+                                    drawerOpen = drawerOpen,
                                     onToggleProgressBar = {
                                         updateSettings { it.copy(showProgressBar = !it.showProgressBar) }
                                     },

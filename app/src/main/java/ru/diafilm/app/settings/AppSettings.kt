@@ -17,6 +17,7 @@ data class AppSettings(
     val theme: AppTheme = AppTheme.DIAFILM,
     val defaultDisplayMode: DisplayMode = DisplayMode.FIT_4_3,
     val showProgressBar: Boolean = true,
+    val hideUiByDefault: Boolean = false,
     val language: AppLanguage = AppLanguage.RU,
     val cacheOnOpen: Boolean = true,
     val cacheAudio: Boolean = true,

@@ -117,6 +117,11 @@ fun SettingsDrawerContent(
                     onCheckedChange = { onChange(settings.copy(showProgressBar = it)) }
                 )
                 SwitchRow(
+                    label = s.hideUiByDefault,
+                    checked = settings.hideUiByDefault,
+                    onCheckedChange = { onChange(settings.copy(hideUiByDefault = it)) }
+                )
+                SwitchRow(
                     label = s.autoAdvance,
                     checked = settings.autoAdvance,
                     onCheckedChange = { onChange(settings.copy(autoAdvance = it)) }

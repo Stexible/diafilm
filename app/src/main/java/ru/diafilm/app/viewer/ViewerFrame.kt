@@ -1,22 +1,12 @@
 package ru.diafilm.app.viewer
 
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -28,14 +18,13 @@ import kotlin.math.abs
 /**
  * Frame image with navigation gestures.
  *
- * - Long press (2 seconds, finger held still) toggles controls in both UI modes.
- *   The toggle is handled by the viewer root so it works over the whole screen,
- *   including when controls are visible.
+ * - Long press (2 seconds, finger held still) toggles controls; the viewer
+ *   root handles that so it works over the whole screen.
  * - Vertical swipe: up = next frame, down = previous frame (both UI modes).
  * - Horizontal swipe: previous/next (direction configurable, both UI modes).
  * - Tap in hidden mode: top third or left 20% = previous, otherwise next.
  * - Swipe down from top edge in hidden mode also reveals controls.
- * - Mouse wheel / keyboard arrows work for navigation.
+ * - Mouse wheel works here; D-pad/keyboard keys are handled by the viewer root.
  */
 @Composable
 fun ViewerFrame(
@@ -45,7 +34,6 @@ fun ViewerFrame(
     invertSwipe: Boolean,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-    onToggleControls: () -> Unit,
     onShowControls: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -54,29 +42,15 @@ fun ViewerFrame(
         DisplayMode.FILL_HEIGHT -> ContentScale.FillHeight
         DisplayMode.STRETCH -> ContentScale.FillBounds
     }
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(controlsHidden) { runCatching { focusRequester.requestFocus() } }
 
     val latestControlsHidden = rememberUpdatedState(controlsHidden)
     val latestInvertSwipe = rememberUpdatedState(invertSwipe)
     val latestOnPrevious = rememberUpdatedState(onPrevious)
     val latestOnNext = rememberUpdatedState(onNext)
-    val latestOnToggleControls = rememberUpdatedState(onToggleControls)
     val latestOnShowControls = rememberUpdatedState(onShowControls)
 
     Box(
         modifier = modifier.fillMaxSize()
-            .focusRequester(focusRequester)
-            .focusable()
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (event.key) {
-                    Key.DirectionLeft, Key.DirectionUp -> { onPrevious(); true }
-                    Key.DirectionRight, Key.DirectionDown, Key.Spacebar -> { onNext(); true }
-                    Key.Escape -> { onToggleControls(); true }
-                    else -> false
-                }
-            }
             // Mouse wheel
             .pointerInput(Unit) {
                 awaitPointerEventScope {
