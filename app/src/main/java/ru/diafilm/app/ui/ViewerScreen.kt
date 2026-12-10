@@ -135,7 +135,7 @@ fun ViewerScreen(
 
         val session = filmCache.startSession(
             details = raw,
-            cacheAudio = settings.cacheAudio,
+            cacheAudio = settings.cacheOnOpen,
             persistOnComplete = settings.cacheOnOpen,
             onProgress = { state -> downloadedFrames = state.downloadedFrames },
             onFirstFramesReady = { ready ->

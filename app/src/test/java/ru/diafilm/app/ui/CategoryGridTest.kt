@@ -7,9 +7,9 @@ import org.junit.Test
 class CategoryGridTest {
 
     @Test
-    fun `phone keeps at least two columns`() {
-        assertEquals(2, categoryGridColumns(320.dp))
-        assertEquals(2, categoryGridColumns(360.dp))
+    fun `phone keeps at least three columns`() {
+        assertEquals(3, categoryGridColumns(320.dp))
+        assertEquals(3, categoryGridColumns(360.dp))
     }
 
     @Test

@@ -24,6 +24,13 @@ class FavoritesStore(context: Context) {
         prefs.edit().remove(detailUrl).apply()
     }
 
+    fun removeAll(detailUrls: Collection<String>) {
+        if (detailUrls.isEmpty()) return
+        prefs.edit().apply {
+            detailUrls.forEach { remove(it) }
+        }.apply()
+    }
+
     fun toggle(film: Film): Boolean {
         val nowFavorite = !contains(film.detailUrl)
         if (nowFavorite) add(film) else remove(film.detailUrl)

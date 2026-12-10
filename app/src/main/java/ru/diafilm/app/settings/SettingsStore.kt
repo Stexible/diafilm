@@ -19,7 +19,6 @@ class SettingsStore(context: Context) {
         hideUiByDefault = prefs.getBoolean(KEY_HIDE_UI_BY_DEFAULT, false),
         language = readEnum(KEY_LANGUAGE, AppLanguage.RU),
         cacheOnOpen = prefs.getBoolean(KEY_CACHE_ON_OPEN, true),
-        cacheAudio = prefs.getBoolean(KEY_CACHE_AUDIO, true),
         cacheLimitMb = prefs.getInt(KEY_CACHE_LIMIT_MB, 500),
         autoAdvance = prefs.getBoolean(KEY_AUTO_ADVANCE, false),
         frameDurationSec = prefs.getInt(KEY_FRAME_DURATION_SEC, 8).coerceIn(3, 60)
@@ -33,7 +32,6 @@ class SettingsStore(context: Context) {
             .putBoolean(KEY_HIDE_UI_BY_DEFAULT, settings.hideUiByDefault)
             .putString(KEY_LANGUAGE, settings.language.name)
             .putBoolean(KEY_CACHE_ON_OPEN, settings.cacheOnOpen)
-            .putBoolean(KEY_CACHE_AUDIO, settings.cacheAudio)
             .putInt(KEY_CACHE_LIMIT_MB, settings.cacheLimitMb)
             .putBoolean(KEY_AUTO_ADVANCE, settings.autoAdvance)
             .putInt(KEY_FRAME_DURATION_SEC, settings.frameDurationSec.coerceIn(3, 60))
@@ -53,7 +51,6 @@ class SettingsStore(context: Context) {
         const val KEY_HIDE_UI_BY_DEFAULT = "hide_ui_by_default"
         const val KEY_LANGUAGE = "language"
         const val KEY_CACHE_ON_OPEN = "cache_on_open"
-        const val KEY_CACHE_AUDIO = "cache_audio"
         const val KEY_CACHE_LIMIT_MB = "cache_limit_mb"
         const val KEY_AUTO_ADVANCE = "auto_advance"
         const val KEY_FRAME_DURATION_SEC = "frame_duration_sec"

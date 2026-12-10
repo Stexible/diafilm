@@ -70,9 +70,9 @@ private const val DETAIL_CHECK_CONCURRENCY = 4
 private const val VERIFY_DEBOUNCE_MS = 400L
 private const val MIN_CATEGORY_QUERY_LENGTH = 2
 
-/** Column count for the category grid: adaptive size, at most 10 columns. */
+/** Column count for the category grid: adaptive size, 3 to 10 columns. */
 internal fun categoryGridColumns(width: Dp): Int =
-    (width / 180.dp).toInt().coerceIn(2, 10)
+    (width / 180.dp).toInt().coerceIn(3, 10)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

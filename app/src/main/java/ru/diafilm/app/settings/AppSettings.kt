@@ -20,7 +20,6 @@ data class AppSettings(
     val hideUiByDefault: Boolean = false,
     val language: AppLanguage = AppLanguage.RU,
     val cacheOnOpen: Boolean = true,
-    val cacheAudio: Boolean = true,
     val cacheLimitMb: Int = 500,
     val autoAdvance: Boolean = false,
     val frameDurationSec: Int = 8

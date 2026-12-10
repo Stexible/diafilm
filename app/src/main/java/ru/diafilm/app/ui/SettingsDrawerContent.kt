@@ -126,28 +126,30 @@ fun SettingsDrawerContent(
                     checked = settings.autoAdvance,
                     onCheckedChange = { onChange(settings.copy(autoAdvance = it)) }
                 )
-                Text(
-                    text = s.frameDuration,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(3, 5, 8, 12).forEach { sec ->
-                        RadioRow(
-                            label = s.frameDurationSeconds(sec),
-                            selected = settings.frameDurationSec == sec,
-                            modifier = Modifier.weight(1f)
-                        ) { onChange(settings.copy(frameDurationSec = sec)) }
+                if (settings.autoAdvance) {
+                    Text(
+                        text = s.frameDuration,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(3, 5, 8, 12).forEach { sec ->
+                            RadioRow(
+                                label = s.frameDurationSeconds(sec),
+                                selected = settings.frameDurationSec == sec,
+                                modifier = Modifier.weight(1f)
+                            ) { onChange(settings.copy(frameDurationSec = sec)) }
+                        }
                     }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(15, 20, 30, 60).forEach { sec ->
-                        RadioRow(
-                            label = s.frameDurationSeconds(sec),
-                            selected = settings.frameDurationSec == sec,
-                            modifier = Modifier.weight(1f)
-                        ) { onChange(settings.copy(frameDurationSec = sec)) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(15, 20, 30, 60).forEach { sec ->
+                            RadioRow(
+                                label = s.frameDurationSeconds(sec),
+                                selected = settings.frameDurationSec == sec,
+                                modifier = Modifier.weight(1f)
+                            ) { onChange(settings.copy(frameDurationSec = sec)) }
+                        }
                     }
                 }
                 Text(
@@ -163,11 +165,6 @@ fun SettingsDrawerContent(
                     label = s.cacheOnOpen,
                     checked = settings.cacheOnOpen,
                     onCheckedChange = { onChange(settings.copy(cacheOnOpen = it)) }
-                )
-                SwitchRow(
-                    label = s.cacheAudio,
-                    checked = settings.cacheAudio,
-                    onCheckedChange = { onChange(settings.copy(cacheAudio = it)) }
                 )
                 Text(
                     text = s.cacheLimit,
