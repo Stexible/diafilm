@@ -3,10 +3,12 @@ package ru.diafilm.app.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import ru.diafilm.app.R
@@ -66,6 +69,10 @@ private const val MAX_DETAIL_CHECKS = 60
 private const val DETAIL_CHECK_CONCURRENCY = 4
 private const val VERIFY_DEBOUNCE_MS = 400L
 private const val MIN_CATEGORY_QUERY_LENGTH = 2
+
+/** Column count for the category grid: adaptive size, at most 10 columns. */
+internal fun categoryGridColumns(width: Dp): Int =
+    (width / 180.dp).toInt().coerceIn(2, 10)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -475,15 +482,20 @@ private fun FilmCollection(
     modifier: Modifier
 ) {
     if (grid) {
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 130.dp),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = modifier
-        ) {
-            items(films, key = { it.detailUrl }) { film ->
-                CategoryFilmCard(film, onOpenFilm, large = false)
+        BoxWithConstraints(modifier = modifier) {
+            // Up to 10 columns on very wide screens; fewer columns mean larger
+            // cards on phones and tablets.
+            val columns = categoryGridColumns(maxWidth)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(columns),
+                contentPadding = PaddingValues(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(films, key = { it.detailUrl }) { film ->
+                    CategoryFilmCard(film, onOpenFilm, large = false)
+                }
             }
         }
     } else {
@@ -563,7 +575,7 @@ private fun CategoryFilmCard(
             }
         } else {
             Column(modifier = Modifier.fillMaxWidth().padding(6.dp)) {
-                Cover(film, Modifier.fillMaxWidth().height(96.dp))
+                Cover(film, Modifier.fillMaxWidth().aspectRatio(4f / 3f))
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

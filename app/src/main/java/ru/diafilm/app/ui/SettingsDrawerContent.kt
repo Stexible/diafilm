@@ -142,14 +142,13 @@ fun SettingsDrawerContent(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(20, 30, 60).forEach { sec ->
+                    listOf(15, 20, 30, 60).forEach { sec ->
                         RadioRow(
                             label = s.frameDurationSeconds(sec),
                             selected = settings.frameDurationSec == sec,
                             modifier = Modifier.weight(1f)
                         ) { onChange(settings.copy(frameDurationSec = sec)) }
                     }
-                    Spacer(Modifier.weight(1f))
                 }
                 Text(
                     text = s.longPressHint,
